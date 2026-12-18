@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CONTACT } from '@/data/portfolio';
-import { BrandEmblem } from './Icons';
+import { BrandEmblem, WhatsAppIcon } from './Icons';
 
 const NAV_ITEMS = [
   { id: 'resultados', label: 'Resultados' },
@@ -17,6 +17,7 @@ export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('');
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -48,15 +49,27 @@ export function Header() {
   }, []);
 
   useEffect(() => {
-    document.body.classList.toggle('menu-open', menuOpen);
     if (!menuOpen) return;
 
+    document.body.classList.add('menu-open');
+    const desktop = window.matchMedia('(min-width: 1025px)');
+    const closeMenu = () => setMenuOpen(false);
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false);
+      if (event.key === 'Escape') {
+        closeMenu();
+        toggleRef.current?.focus();
+      }
     };
+    const background = document.querySelectorAll<HTMLElement>(
+      'main, .site-footer, .whatsapp-fab, .skip-link'
+    );
+    background.forEach((element) => (element.inert = true));
+    desktop.addEventListener('change', closeMenu);
     window.addEventListener('keydown', handleEscape);
     return () => {
       document.body.classList.remove('menu-open');
+      background.forEach((element) => (element.inert = false));
+      desktop.removeEventListener('change', closeMenu);
       window.removeEventListener('keydown', handleEscape);
     };
   }, [menuOpen]);
@@ -71,6 +84,7 @@ export function Header() {
         <div className="container header-inner">
           <a
             href="#inicio"
+            onClick={() => setMenuOpen(false)}
             className="brand-logo"
             aria-label="Kayk Lima Personal Trainer — Ir para o início"
           >
@@ -100,17 +114,21 @@ export function Header() {
             <a
               href={ctaHref}
               className="btn btn-primary btn-sm header-cta"
+              aria-label="Agendar avaliação pelo WhatsApp"
+              onClick={() => setMenuOpen(false)}
               target="_blank"
               rel="noopener noreferrer"
             >
-              Agendar Avaliação
+              <WhatsAppIcon />
+              <span>Agendar Avaliação</span>
             </a>
             <button
+              ref={toggleRef}
               className="menu-toggle"
               type="button"
               aria-label={menuOpen ? 'Fechar menu de navegação' : 'Abrir menu de navegação'}
               aria-expanded={menuOpen}
-              aria-controls="mobile-drawer"
+              aria-controls={menuOpen ? 'mobile-drawer' : undefined}
               onClick={() => setMenuOpen((prev) => !prev)}
             >
               <span className="menu-bar" />

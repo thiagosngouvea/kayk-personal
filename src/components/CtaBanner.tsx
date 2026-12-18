@@ -32,7 +32,8 @@ export function CtaBanner() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Chamar no WhatsApp · {CONTACT.phoneDisplay}
+              Chamar no WhatsApp
+              <span>{CONTACT.phoneDisplay}</span>
             </a>
             <div className="social-links-row">
               <a href={CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer">

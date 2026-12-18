@@ -16,7 +16,7 @@ export function Hero() {
         <div className="hero-content">
           <p className="hero-badge">
             <span className="badge-dot" aria-hidden="true" />
-            Personal em Caruaru-PE · Presencial &amp; Consultoria Online
+            Caruaru, PE · Presencial e online
           </p>
 
           <h1 className="hero-title">
@@ -26,7 +26,7 @@ export function Hero() {
           </h1>
 
           <p className="hero-subtitle">
-            Treinamento personalizado baseado em ciência, avaliação postural detalhada e constância — sem dietas malucas. Para quem busca hipertrofia, recomposição corporal, emagrecimento e retorno seguro aos treinos com dor zero.
+            Avalio sua postura e monto um treino para sua rotina, seja para ganhar massa muscular, emagrecer ou voltar a treinar após uma lesão.
           </p>
 
           <div className="hero-ctas">
@@ -39,27 +39,30 @@ export function Hero() {
               rel="noopener noreferrer"
             >
               <WhatsAppIcon size={20} />
-              Agendar Avaliação no WhatsApp
+              Agendar pelo WhatsApp
             </a>
             <a href="#resultados" className="btn btn-outline btn-lg">
-              Ver Antes e Depois
+              Antes e depois
+            </a>
+            <a href="#servicos" className="btn btn-outline btn-lg">
+              Ver planos
             </a>
           </div>
 
           <div className="hero-stats" aria-label="Destaques profissionais">
             <div className="stat-item">
               <strong className="stat-value">+8 ANOS</strong>
-              <span className="stat-label">de experiência prática</span>
+              <span className="stat-label">de experiência</span>
             </div>
             <div className="stat-divider" aria-hidden="true" />
             <div className="stat-item">
-              <strong className="stat-value">AVALIAÇÃO 360°</strong>
-              <span className="stat-label">Postural, FMS &amp; VO2 Máx</span>
+              <strong className="stat-value">360°</strong>
+              <span className="stat-label">avaliação física</span>
             </div>
             <div className="stat-divider" aria-hidden="true" />
             <div className="stat-item">
               <strong className="stat-value">TIME KL</strong>
-              <span className="stat-label">Presencial &amp; Online</span>
+              <span className="stat-label">Life Academia</span>
             </div>
           </div>
         </div>
@@ -75,7 +78,7 @@ export function Hero() {
               alt="Kayk Lima em retrato solo ao ar livre vestindo roupa esportiva preta na Reserva Ecológica Serra dos Cavalos em Caruaru"
               fill
               priority
-              sizes="(max-width: 1024px) 100vw, 440px"
+              sizes="(max-width: 768px) 100vw, 440px"
               className="hero-portrait"
             />
             <div className="hero-floating-card">

@@ -1,10 +1,10 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Barlow_Condensed, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 
 const barlowCondensed = Barlow_Condensed({
   subsets: ['latin'],
-  weight: ['600', '700', '800'],
+  weight: ['700', '800'],
   variable: '--font-display',
   display: 'swap',
 });
@@ -15,6 +15,10 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   variable: '--font-body',
   display: 'swap',
 });
+
+export const viewport: Viewport = {
+  themeColor: '#0A0A0C',
+};
 
 export const metadata: Metadata = {
   title: 'Kayk Lima | Personal Trainer em Caruaru & Consultoria Online — Time KL',

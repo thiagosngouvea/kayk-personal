@@ -24,12 +24,12 @@ const DEFAULT_IDS = TRANSFORMATIONS.map((t) => t.id);
 export function LightboxProvider({ children }: { children: React.ReactNode }) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [navIds, setNavIds] = useState<string[]>(DEFAULT_IDS);
-  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
-  const lastFocusRef = useRef<HTMLElement | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   const openLightbox = useCallback((id: string, visibleIds?: string[]) => {
     if (!ALL_LIGHTBOX_CASES[id]) return;
-    lastFocusRef.current = document.activeElement as HTMLElement | null;
     if (visibleIds && visibleIds.length > 0) {
       setNavIds(visibleIds);
     } else if (id === 'kayk') {
@@ -40,50 +40,27 @@ export function LightboxProvider({ children }: { children: React.ReactNode }) {
     setActiveId(id);
   }, []);
 
-  const closeLightbox = useCallback(() => {
-    setActiveId(null);
-    const prevEl = lastFocusRef.current;
-    if (prevEl && typeof prevEl.focus === 'function') {
-      requestAnimationFrame(() => prevEl.focus());
-    }
-  }, []);
-
   const stepLightbox = useCallback(
     (direction: -1 | 1) => {
       if (!activeId || navIds.length === 0) return;
       const idx = navIds.indexOf(activeId);
       if (idx === -1) return;
       const nextIdx = (idx + direction + navIds.length) % navIds.length;
+      contentRef.current?.scrollTo({ top: 0 });
       setActiveId(navIds[nextIdx]);
     },
     [activeId, navIds]
   );
 
+  const isOpen = activeId !== null;
   useEffect(() => {
-    if (!activeId) {
-      document.body.classList.remove('modal-open');
-      return;
-    }
-
+    if (!isOpen) return;
+    dialogRef.current?.showModal();
     document.body.classList.add('modal-open');
-    closeButtonRef.current?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        closeLightbox();
-      } else if (event.key === 'ArrowLeft') {
-        stepLightbox(-1);
-      } else if (event.key === 'ArrowRight') {
-        stepLightbox(1);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
     return () => {
       document.body.classList.remove('modal-open');
-      window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [activeId, closeLightbox, stepLightbox]);
+  }, [isOpen]);
 
   const currentItem = activeId ? ALL_LIGHTBOX_CASES[activeId] : null;
   const showNav = navIds.length > 1;
@@ -93,31 +70,77 @@ export function LightboxProvider({ children }: { children: React.ReactNode }) {
       {children}
 
       {currentItem && (
-        <div
+        <dialog
+          ref={dialogRef}
           className="lightbox"
-          role="dialog"
-          aria-modal="true"
           aria-labelledby="lightbox-title"
+          onClose={() => setActiveId(null)}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) event.currentTarget.close();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowLeft') stepLightbox(-1);
+            if (event.key === 'ArrowRight') stepLightbox(1);
+          }}
         >
-          <div className="lightbox-backdrop" onClick={closeLightbox} />
-          <div className="lightbox-dialog">
+          <div className="lightbox-toolbar">
+            {showNav && (
+              <div className="lightbox-nav">
+                <button
+                  type="button"
+                  className="lightbox-nav-btn"
+                  onClick={() => stepLightbox(-1)}
+                  aria-label="Resultado anterior"
+                >
+                  ←
+                </button>
+                <span aria-live="polite">{navIds.indexOf(currentItem.id) + 1} de {navIds.length}</span>
+                <button
+                  type="button"
+                  className="lightbox-nav-btn"
+                  onClick={() => stepLightbox(1)}
+                  aria-label="Próximo resultado"
+                >
+                  →
+                </button>
+              </div>
+            )}
             <button
-              ref={closeButtonRef}
               className="lightbox-close"
               type="button"
-              onClick={closeLightbox}
+              onClick={() => dialogRef.current?.close()}
               aria-label="Fechar análise ampliada"
             >
               <CloseIcon />
             </button>
+          </div>
 
+          <div className="lightbox-dialog" ref={contentRef}>
             <div className="lightbox-content">
-              <div className="lightbox-media">
+              <div
+                className="lightbox-media"
+                onTouchStart={({ touches }) => {
+                  touchStart.current = touches.length === 1
+                    ? { x: touches[0].clientX, y: touches[0].clientY }
+                    : null;
+                }}
+                onTouchEnd={({ changedTouches }) => {
+                  const start = touchStart.current;
+                  touchStart.current = null;
+                  if (!start || !showNav || (window.visualViewport?.scale ?? 1) > 1) return;
+                  const dx = changedTouches[0].clientX - start.x;
+                  const dy = changedTouches[0].clientY - start.y;
+                  if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.5)) {
+                    stepLightbox(dx < 0 ? 1 : -1);
+                  }
+                }}
+              >
                 <Image
                   src={currentItem.image}
                   alt={currentItem.alt}
                   width={1080}
-                  height={1350}
+                  height={1080}
+                  sizes="(max-width: 520px) 100vw, 520px"
                   className="lightbox-image"
                   priority
                 />
@@ -160,31 +183,10 @@ export function LightboxProvider({ children }: { children: React.ReactNode }) {
                     Quero um resultado assim
                   </a>
                 </div>
-
-                {showNav && (
-                  <div className="lightbox-nav">
-                    <button
-                      type="button"
-                      className="lightbox-nav-btn"
-                      onClick={() => stepLightbox(-1)}
-                      aria-label="Resultado anterior"
-                    >
-                      ← Anterior
-                    </button>
-                    <button
-                      type="button"
-                      className="lightbox-nav-btn"
-                      onClick={() => stepLightbox(1)}
-                      aria-label="Próximo resultado"
-                    >
-                      Próximo →
-                    </button>
-                  </div>
-                )}
               </div>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </LightboxContext.Provider>
   );

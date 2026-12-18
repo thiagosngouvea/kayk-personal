@@ -12,7 +12,7 @@ export function AboutSection() {
                 src="/images/kayk-sunset.jpg"
                 alt="Retrato editorial de Kayk Lima ao pôr do sol com vista da cidade ao fundo"
                 fill
-                sizes="(max-width: 1024px) 100vw, 28vw"
+                sizes="(max-width: 1024px) 55vw, 320px"
                 className="about-photo-img"
               />
             </div>
@@ -21,7 +21,7 @@ export function AboutSection() {
                 src="/images/kayk-gym-solo.webp"
                 alt="Kayk Lima em retrato solo na academia após treino"
                 fill
-                sizes="(max-width: 1024px) 100vw, 20vw"
+                sizes="(max-width: 1024px) 42vw, 240px"
                 className="about-photo-img"
               />
             </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useRef, useState } from 'react';
 import Image from 'next/image';
 import { FILTER_TABS, FilterCategory, TRANSFORMATIONS } from '@/data/portfolio';
 import { ZoomIcon } from './Icons';
@@ -10,12 +10,18 @@ export function ResultsSection() {
   const [activeFilter, setActiveFilter] = useState<FilterCategory>('all');
   const { openLightbox } = useLightbox();
 
-  const visibleItems = useMemo(() => {
-    if (activeFilter === 'all') return TRANSFORMATIONS;
-    return TRANSFORMATIONS.filter((item) => item.categories.includes(activeFilter));
-  }, [activeFilter]);
+  const gallery = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+  const visibleItems = TRANSFORMATIONS.filter(
+    (item) => activeFilter === 'all' || item.categories.includes(activeFilter)
+  );
+  const visibleIds = visibleItems.map((item) => item.id);
 
-  const visibleIds = useMemo(() => visibleItems.map((item) => item.id), [visibleItems]);
+  function moveTo(position: number) {
+    const grid = gallery.current;
+    const card = grid?.children[position] as HTMLElement | undefined;
+    if (grid && card) grid.scrollTo({ left: card.offsetLeft });
+  }
 
   return (
     <section className="section results-section" id="resultados">
@@ -26,11 +32,11 @@ export function ResultsSection() {
             ANTES E DEPOIS <span>REAIS</span>
           </h2>
           <p className="section-lead">
-            Cada evolução abaixo é fruto de avaliação individualizada, treino inteligente e constância. Clique em qualquer comparativo para ampliar a análise completa.
+            Escolha um objetivo e toque na foto para ver como foi o treino de cada aluno.
           </p>
         </div>
 
-        <div className="filter-bar reveal" role="tablist" aria-label="Filtrar resultados por objetivo">
+        <div className="filter-bar reveal" role="group" aria-label="Filtrar resultados por objetivo">
           {FILTER_TABS.map((tab) => {
             const isActive = activeFilter === tab.id;
             return (
@@ -38,9 +44,12 @@ export function ResultsSection() {
                 key={tab.id}
                 className={`filter-tab${isActive ? ' is-active' : ''}`}
                 type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setActiveFilter(tab.id)}
+                aria-pressed={isActive}
+                onClick={() => {
+                  setActiveFilter(tab.id);
+                  setIndex(0);
+                  gallery.current?.scrollTo({ left: 0, behavior: 'instant' });
+                }}
               >
                 {tab.label}
               </button>
@@ -48,33 +57,59 @@ export function ResultsSection() {
           })}
         </div>
 
-        <div className="results-grid">
+        {visibleItems.length > 1 && (
+          <div className="gallery-controls">
+            <button
+              type="button"
+              disabled={index === 0}
+              onClick={() => moveTo(index - 1)}
+              aria-label="Cartão anterior"
+            >
+              ←
+            </button>
+            <span aria-live="polite">{index + 1} de {visibleItems.length}</span>
+            <button
+              type="button"
+              disabled={index === visibleItems.length - 1}
+              onClick={() => moveTo(index + 1)}
+              aria-label="Próximo cartão"
+            >
+              →
+            </button>
+          </div>
+        )}
+
+        <div
+          ref={gallery}
+          className="results-grid"
+          onScroll={({ currentTarget }) => {
+            const second = currentTarget.children[1] as HTMLElement | undefined;
+            if (!second?.offsetLeft) return;
+            const position = Math.round(currentTarget.scrollLeft / second.offsetLeft);
+            setIndex(Math.max(0, Math.min(position, visibleItems.length - 1)));
+          }}
+        >
           {visibleItems.map((item) => (
             <article key={item.id} className="result-card reveal is-visible">
-              <div className="result-media">
+              <button
+                className="result-media"
+                type="button"
+                onClick={() => openLightbox(item.id, visibleIds)}
+                aria-label={`Ampliar análise de ${item.title}`}
+              >
                 <Image
                   src={item.image}
                   alt={item.alt}
                   fill
-                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  sizes="(max-width: 768px) 90vw, (max-width: 1024px) 50vw, (max-width: 1200px) 33vw, 384px"
                   className="result-media-img"
                 />
-                <span className="result-metric-badge">{item.metricBadge}</span>
-                <button
-                  className="result-zoom-btn"
-                  type="button"
-                  onClick={() => openLightbox(item.id, visibleIds)}
-                  aria-label={`Ampliar análise da evolução de ${item.title}`}
-                >
-                  <ZoomIcon />
-                  Ampliar análise
-                </button>
-              </div>
+              </button>
 
               <div className="result-body">
                 <div className="result-meta-row">
                   <span className="result-tag">{item.categoryLabel}</span>
-                  <span className="result-numbers">{item.numbersLabel}</span>
+                  <span className="result-metric-badge">{item.metricBadge}</span>
                 </div>
                 <h3 className="result-title">{item.title}</h3>
                 <p className="result-desc">{item.shortDesc}</p>
@@ -84,7 +119,7 @@ export function ResultsSection() {
                     type="button"
                     onClick={() => openLightbox(item.id, visibleIds)}
                   >
-                    Ver detalhes
+                    <ZoomIcon /> Ver detalhes
                   </button>
                   <a
                     href={item.igUrl}
